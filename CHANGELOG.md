@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Upcoming tournaments run soonest first.** The Tournaments tab lists what
+  is coming in the order it will be played, so the next weekend and its entry
+  deadline are on top. The finished fold underneath stays newest first.
+
 - **The calendar drops tournaments nobody is on.** No more grey *Nobody yet*
   dots: a tournament every child has been taken off leaves the calendar, as it
   already leaves the Tournaments tab, and no longer counts towards a holiday's
