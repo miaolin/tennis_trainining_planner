@@ -5765,8 +5765,8 @@ group('one page, newest first, with what is over folded away');
   click(dom, $(d, '#nav-matches'));
 
   ok('no tab is a mode any more — nothing is read-only', $(d, '#wholock').hidden);
-  ok('the coming season reads newest first',
-     names(d).join() === 'Later Still,Next Up', names(d).join());
+  ok('the coming season reads soonest first',
+     names(d).join() === 'Next Up,Later Still', names(d).join());
   ok('and what is over is folded, not gone',
      !!$(d, '#pastfold') && $(d, '.pastwrap').hidden, !!$(d, '#pastfold'));
   ok('the fold says how many', $(d, '#pastfold').textContent.includes('2 finished'),
@@ -5774,7 +5774,7 @@ group('one page, newest first, with what is over folded away');
 
   click(dom, $(d, '#pastfold'));
   ok('opening it puts the finished ones underneath, newest first too',
-     names(d).join() === 'Later Still,Next Up,Last Year,Long Ago', names(d).join());
+     names(d).join() === 'Next Up,Later Still,Last Year,Long Ago', names(d).join());
   click(dom, $(d, '#pastfold'));
   ok('and it folds again', $(d, '.pastwrap').hidden);
 
@@ -5790,7 +5790,7 @@ group('one page, newest first, with what is over folded away');
      !!$(d, '#tournlist .tourn .rwin'));
 
   click(dom, kidBtn('All players'));
-  ok('and back to both', names(d).join() === 'Later Still,Next Up', names(d).join());
+  ok('and back to both', names(d).join() === 'Next Up,Later Still', names(d).join());
 
   // filter by year
   const yearBtn = y => $$(d, '#whofilter button[data-year]')
@@ -5811,10 +5811,10 @@ group('one page, newest first, with what is over folded away');
   click(dom, yearBtn('All years'));
   click(dom, kidBtn('All players'));
   ok('clearing both brings the whole season back, the fold still as it was left',
-     names(d).join() === 'Later Still,Next Up,Last Year,Long Ago', names(d).join());
+     names(d).join() === 'Next Up,Later Still,Last Year,Long Ago', names(d).join());
   click(dom, $(d, '#pastfold'));
   ok('and folding it away leaves what is still to come',
-     names(d).join() === 'Later Still,Next Up', names(d).join());
+     names(d).join() === 'Next Up,Later Still', names(d).join());
 }
 
 group('Setup keeps the order the season runs in');

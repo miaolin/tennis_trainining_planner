@@ -190,12 +190,11 @@ tests/                          jsdom harness + api tests — dev only, never de
   child in the family there is no chip at all, the whole page being theirs. A
   tournament nobody is on still says so, whoever is reading.
 - **Tournaments** — name, dates, venue, categories and entry deadline, grouped
-  by month, **newest first**. A season is read from the end it is happening at:
-  the next weekend and the last result are the two things worth seeing, and both
-  are at the top this way round.
+  by month, **soonest first**: what is coming reads in the order it will be
+  played, the next weekend and its entry deadline on top.
 - **What is finished folds away** under a line saying how many. It is the larger
   half of a season by the end of a year, and the half nobody is looking for.
-  Press it to read the results underneath; it stays as you leave it while the
+  Underneath it runs newest first, the last result on top. Press it to read the results underneath; it stays as you leave it while the
   page is open. Setup runs the other way about, oldest first and folding
   nothing: it is a list read to find a row and fix it.
 - **Who's going** — a chip per child on each row, saying who is playing it.

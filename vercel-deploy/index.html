@@ -5454,14 +5454,14 @@ function renderTournList(list, ms, {setup, who}){
   }
 
   const today = todayIso();
-  /* Newest first. A season is read from the end it is happening at: the next
-     weekend and the last result are the two things worth seeing, and both are at
-     the top this way round. What is finished folds away underneath — it is the
-     larger half by the end of a year, and it is the half nobody is looking for.
+  /* What is coming runs soonest first, in the order it will be played: the
+     next weekend and its entry deadline are on top, and reading down is reading
+     ahead. What is finished folds away underneath, newest first — the last
+     result on top of it — since it is the larger half by the end of a year and
+     the half nobody is looking for.
 
-     Setup is the other way about. It is a list of what exists, read to find a
-     row and fix it, and a list you are searching reads better in the order the
-     season runs. */
+     Setup is a list of what exists, read to find a row and fix it, and runs
+     oldest first all the way through. */
   const rowsOf = list2 => {
     let out = '', month = '';
     list2.forEach(m => { out += rowHtml(m, month); month = monthOf(m); });
@@ -5625,9 +5625,8 @@ function renderTournList(list, ms, {setup, who}){
   };
 
   const done = m => m.end < today;
-  const ordered = setup ? ms : ms.slice().reverse();
-  const live = setup ? ordered : ordered.filter(m => !done(m));
-  const over = setup ? [] : ordered.filter(done);
+  const live = setup ? ms : ms.filter(m => !done(m));
+  const over = setup ? [] : ms.filter(done).reverse();
   list.innerHTML = rowsOf(live) +
     (over.length
       ? `<button class="pastfold${pastOpen ? ' on' : ''}" id="pastfold" aria-expanded="${pastOpen}">` +
@@ -6205,8 +6204,8 @@ function renderHeader(){
     document.getElementById('title').textContent = 'Tournaments';
     document.getElementById('range').textContent = upcoming.length
       ? `next ${spanLabel(upcoming[0])}` : 'season';
-    sub.textContent = 'The whole season, newest first — what is finished folds ' +
-      'away below. Change who a tournament is for on Setup.';
+    sub.textContent = 'What is coming, soonest first — what is finished folds ' +
+      'away below, newest first. Change who a tournament is for on Setup.';
     document.getElementById('tot').textContent = upcoming.length;
     document.getElementById('ondays').textContent = state.players.length;
     // One child on one tournament, counted across the season. Two children on
