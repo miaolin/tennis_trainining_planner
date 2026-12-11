@@ -1411,8 +1411,8 @@ const goTab = (dom, d, key) => {
 const VIEWS = ['calendar', 'matches', 'training', 'setup'];
 const currentView = d => VIEWS.find(v => $(d, '#view-' + v).classList.contains('on')) || 'calendar';
 const goSetup = (dom, d) => click(dom, $(d, '#nav-setup'));
-// Setup opens on this year; earlier seasons are loaded one at a time.
-const loadAllYears = (dom, d) => { let b; while ((b = $(d, "#setupmore"))) click(dom, b); };
+// Setup shows one season per tab; these helpers want every row.
+const loadAllYears = (dom, d) => { const b = $(d, '#setupyears [data-syear="all"]'); if (b) click(dom, b); };
 const onSetup = (dom, d, fn) => {
   const was = currentView(d);
   goSetup(dom, d);
@@ -2055,22 +2055,28 @@ group('bulk import from STA');
        $$(d, '#tournlist .tourn').length);
     ok('the past row is dimmed', $$(d, '#tournlist .tourn.past').length === 1, $$(d, '#tournlist .tourn.past').length);
 
-    // Setup lists this year on; the earlier season is loaded from a line above
-    const oldYear = Number(dmy(-400).slice(-4));
+    // Setup shows a season per tab, opening on the one being planned
+    const oldYear = dmy(-400).slice(-4);
+    const junYears = [...new Set([30, 40, 50, 60].map(n => dmy(n).slice(-4)))];
     goSetup(dom, d);
     const setupNames = () => $$(d, '#setuplist .tourn .tnm').map(e => e.textContent);
-    ok('Setup leaves the earlier season out at first',
-       setupNames().length === 4 && !setupNames().some(n => n.includes('Orange')), setupNames().join('|'));
-    const more = $(d, '#setupmore');
-    ok('and offers to load it, with how many', !!more && more.textContent.includes(`Load ${oldYear}`) &&
-       more.textContent.includes('1 tournament'), more && more.textContent);
-    click(dom, more);
-    ok('loading it puts it on top, oldest first', setupNames().length === 5 &&
+    const yearTabs = () => $$(d, '#setupyears button[data-syear]');
+    const tabFor = y => yearTabs().find(b => b.dataset.syear === y);
+    ok('a tab per year, in order, then all of them',
+       yearTabs().map(b => b.dataset.syear).join() === [oldYear, ...junYears].sort().concat('all').join(),
+       yearTabs().map(b => b.dataset.syear).join());
+    ok('it opens on the season being planned, not the old one',
+       !setupNames().some(n => n.includes('Orange')) &&
+       $(d, '#setupyears .whotab.on').dataset.syear === junYears[0], setupNames().join('|'));
+    ok('each tab says how many it holds', tabFor(oldYear).querySelector('.ct').textContent === '1' &&
+       tabFor('all').querySelector('.ct').textContent === '5', tabFor('all').textContent);
+    click(dom, tabFor(oldYear));
+    ok('the old season’s tab shows only that year',
+       setupNames().length === 1 && setupNames()[0].includes('Orange'), setupNames().join('|'));
+    ok('and that tab is the one marked on', tabFor(oldYear).classList.contains('on'));
+    click(dom, tabFor('all'));
+    ok('All years shows the lot, oldest first', setupNames().length === 5 &&
        setupNames()[0].includes('Orange'), setupNames().join('|'));
-    ok('nothing earlier is left to load', !$(d, '#setupmore'));
-    click(dom, $(d, '#setupless'));
-    ok('and it folds back to this year', setupNames().length === 4 && !!$(d, '#setupmore'),
-       setupNames().join('|'));
   }
 
   {
@@ -2881,6 +2887,7 @@ group('rewards belong to the shape of the draw');
   const tagIt = (dom, d, t, tag) => {
     const back = $(d, '#view-matches').classList.contains('on');
     goSetup(dom, d);
+    loadAllYears(dom, d);
     change(dom, $$(d, '#setuplist .tourn').find(r => r.textContent.includes(t))
                   .querySelector('[data-tag]'), tag);
     if (back) click(dom, $(d, '#nav-matches'));
@@ -4607,7 +4614,7 @@ group('Setup is a view of its own');
   ok('adding a kid works with nobody else around', saved(dom).players.length === 1);
   addKid(dom, d, 'Ian', Y - 13);
   ok('and with two', saved(dom).players.length === 2);
-  ok('Setup has no child strip of its own', !$(d, '#view-setup').querySelector('.whotabs'));
+  ok('Setup has no child strip of its own', !$(d, '#view-setup').querySelector('[data-who]'));
   ok('the header counts the family',
      $(d, '#tot').textContent === '2' && $(d, '#lab1').textContent === 'Kids',
      $(d, '#tot').textContent + '/' + $(d, '#lab1').textContent);

@@ -197,11 +197,11 @@ tests/                          jsdom harness + api tests — dev only, never de
   Underneath it runs newest first, the last result on top. Press it to read the results underneath; it stays as you leave it while the
   page is open. Setup runs the other way about, oldest first: it is a list
   read to find a row and fix it.
-- **Setup loads earlier seasons year by year.** It opens on this year and
-  everything after; a *Load 2025 · N tournaments* line above the list brings the
-  previous season back, then the one before that, one press at a time. *Hide
-  years before …* folds them away again, and a reload starts over from this
-  year. A tournament added or imported into a hidden season opens the list to it.
+- **Setup shows a season per tab.** A tab for each year with tournaments in
+  it, in order, plus *All years*; each says how many it holds. It opens on this
+  year (or the next one with anything in it), and a reload starts there again.
+  Adding or importing a tournament into another year switches to that year's
+  tab. With only one season there are no tabs.
 - **Who's going** — a chip per child on each row, saying who is playing it.
   Being on a tournament is the whole of the statement: there is no entry to
   confirm on top of it, because the entry is submitted at the organiser's end

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Setup has a tab per year.** The *Load 2025* / *Hide years before …* lines
+  are replaced by year tabs above the list — one per season, plus *All years*,
+  each with its count — opening on the year being planned.
+
 - **Setup loads earlier seasons year by year.** The Setup list opens on this
   year onwards; a *Load 2025* line above it brings back the previous season one
   year at a time, and *Hide years before …* folds them away again.
