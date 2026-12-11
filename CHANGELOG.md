@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Setup loads earlier seasons year by year.** The Setup list opens on this
+  year onwards; a *Load 2025* line above it brings back the previous season one
+  year at a time, and *Hide years before …* folds them away again.
+
+- **Import a past season from STA.** *Upcoming only* is now a *Season* picker:
+  Upcoming, All years, or a single year back to 2024, which is as far as STA's
+  list goes.
+
 - **Upcoming tournaments run soonest first.** The Tournaments tab lists what
   is coming in the order it will be played, so the next weekend and its entry
   deadline are on top. The finished fold underneath stays newest first.

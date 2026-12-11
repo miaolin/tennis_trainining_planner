@@ -1411,6 +1411,8 @@ const goTab = (dom, d, key) => {
 const VIEWS = ['calendar', 'matches', 'training', 'setup'];
 const currentView = d => VIEWS.find(v => $(d, '#view-' + v).classList.contains('on')) || 'calendar';
 const goSetup = (dom, d) => click(dom, $(d, '#nav-setup'));
+// Setup opens on this year; earlier seasons are loaded one at a time.
+const loadAllYears = (dom, d) => { let b; while ((b = $(d, "#setupmore"))) click(dom, b); };
 const onSetup = (dom, d, fn) => {
   const was = currentView(d);
   goSetup(dom, d);
@@ -2044,14 +2046,49 @@ group('bulk import from STA');
     const dom = bootImp();
     const d = dom.window.document;
     click(dom, $(d, '#nav-matches'));
-    const up = $(d, '#imp-upcoming');
-    up.checked = false;
-    up.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+    const sel = $(d, '#imp-season');
+    ok('the season picker starts on upcoming', sel.value === 'upcoming', sel.value);
+    sel.value = 'all';
     click(dom, $(d, '#imp-run'));
     await settle();
-    ok('unticking "upcoming only" pulls the finished one too', $$(d, '#tournlist .tourn').length === 5,
+    ok('"All years" pulls the finished one too', $$(d, '#tournlist .tourn').length === 5,
        $$(d, '#tournlist .tourn').length);
     ok('the past row is dimmed', $$(d, '#tournlist .tourn.past').length === 1, $$(d, '#tournlist .tourn.past').length);
+
+    // Setup lists this year on; the earlier season is loaded from a line above
+    const oldYear = Number(dmy(-400).slice(-4));
+    goSetup(dom, d);
+    const setupNames = () => $$(d, '#setuplist .tourn .tnm').map(e => e.textContent);
+    ok('Setup leaves the earlier season out at first',
+       setupNames().length === 4 && !setupNames().some(n => n.includes('Orange')), setupNames().join('|'));
+    const more = $(d, '#setupmore');
+    ok('and offers to load it, with how many', !!more && more.textContent.includes(`Load ${oldYear}`) &&
+       more.textContent.includes('1 tournament'), more && more.textContent);
+    click(dom, more);
+    ok('loading it puts it on top, oldest first', setupNames().length === 5 &&
+       setupNames()[0].includes('Orange'), setupNames().join('|'));
+    ok('nothing earlier is left to load', !$(d, '#setupmore'));
+    click(dom, $(d, '#setupless'));
+    ok('and it folds back to this year', setupNames().length === 4 && !!$(d, '#setupmore'),
+       setupNames().join('|'));
+  }
+
+  {
+    // one past season on its own
+    const dom = bootImp();
+    const d = dom.window.document;
+    const oldYear = dmy(-400).slice(-4);
+    const sel = $(d, '#imp-season');
+    ok('the picker offers that season', [...sel.options].some(o => o.value === oldYear));
+    sel.value = oldYear;
+    click(dom, $(d, '#imp-run'));
+    await settle();
+    goSetup(dom, d);
+    const names = $$(d, '#setuplist .tourn .tnm').map(e => e.textContent);
+    ok('a past season imports only that year', names.length === 1 && names[0].includes('Orange'),
+       names.join('|'));
+    ok('and the note says which year', $(d, '#impnote').textContent.includes(`in ${oldYear}`),
+       $(d, '#impnote').textContent);
   }
 
   {
@@ -3041,7 +3078,7 @@ group('rewards belong to the shape of the draw');
     click(dom2, $(d2, '#nav-matches'));
     ok('the scheme comes back', tagLine(d2, 'Group') === '$5 a win · 2nd $30',
        tagLine(d2, 'Group'));
-    ok('and the tags with it', (goSetup(dom2, d2), setupTags(d2) === 2), setupTags(d2));
+    ok('and the tags with it', (goSetup(dom2, d2), loadAllYears(dom2, d2), setupTags(d2) === 2), setupTags(d2));
     ok('and it still pays', paid(d2, 'Series One', 'Ian') === '$30',
        paid(d2, 'Series One', 'Ian'));
 
@@ -3053,7 +3090,7 @@ group('rewards belong to the shape of the draw');
        tagRow(d2, 'Group').textContent.includes('no scheme yet') &&
        paid(d2, 'Series One', 'Ian') === null, tagRow(d2, 'Group').textContent);
     ok('the tournaments keep the tag, ready for a scheme written again',
-       (goSetup(dom2, d2), setupTags(d2) === 2), setupTags(d2));
+       (goSetup(dom2, d2), loadAllYears(dom2, d2), setupTags(d2) === 2), setupTags(d2));
     click(dom2, $(d2, '#nav-matches'));
     tabTo(dom2, d2, 'Ian');   // the boxes are his, so they want his tab
     ok('and the six wins he recorded are untouched',
@@ -3107,7 +3144,7 @@ group('rewards belong to the shape of the draw');
     ok('the child’s old standard becomes the scheme for its shape',
        saved(dom2).schemes.Group.perWin === 5, JSON.stringify(saved(dom2).schemes));
     ok('and every tournament it was paying takes that shape as its tag',
-       (goSetup(dom2, d2), setupTags(d2) === 2), setupTags(d2));
+       (goSetup(dom2, d2), loadAllYears(dom2, d2), setupTags(d2) === 2), setupTags(d2));
     click(dom2, $(d2, '#nav-matches'));
     ok('so the same afternoons go on paying the same money',
        (click(dom2, $$(d2, '#whofilter button[data-who]')[1]),
