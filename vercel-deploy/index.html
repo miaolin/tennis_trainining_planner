@@ -737,7 +737,7 @@ button.okdot.yes:hover::after{content:'\2713';color:var(--ink)}
 .pastfold:hover{color:var(--court-line)}
 .pastfold.on{color:var(--court-line)}
 .pastwrap[hidden]{display:none}
-#setupyears .pastfold:last-child{margin-bottom:6px}
+#setupyears[hidden]{display:none}
 .impseason{display:inline-flex;align-items:center;gap:8px;color:var(--mute);font-size:13px}
 .whotab .whodot{width:8px;height:8px;border-radius:50%;background:var(--c);display:block;opacity:.55}
 .whotab.on .whodot{opacity:1}
@@ -1416,7 +1416,7 @@ button.okdot.yes:hover::after{content:'\2713';color:var(--ink)}
     <p class="hint" id="feednote"></p>
   </div>
 
-  <div id="setupyears"></div>
+  <div class="whotabs" id="setupyears" hidden></div>
   <div id="setuplist"></div>
 
 </section>
@@ -4306,7 +4306,7 @@ async function importFromSta(){
     added ? 'good' : 'bad');
   // What was just brought back is what you came to look at: a past season
   // imported opens the Setup list far enough back to show it.
-  if(oneYear && added) openSetupTo(Number(oneYear));
+  if(oneYear && added) openSetupTo(oneYear);
   render(); save();
   return added > 0;
 }
@@ -5370,7 +5370,7 @@ function addTournament(){
   });
   // One added to a season the list has folded away is opened to, or it would
   // seem to vanish the moment it went on.
-  openSetupTo(Number(start.slice(0,4)));
+  openSetupTo(start.slice(0,4));
   // Every child ticked says the same thing as saying nothing, so nothing is
   // stored: a list that merely repeats the age rule would go stale the moment a
   // birth year is corrected.
@@ -5710,49 +5710,41 @@ function renderSetup(){
   renderSetupList();
 }
 
-/* Setup lists this year onwards, and earlier seasons come back one year at a
-   time from the line above them. A family a few seasons in has more history
-   than anyone fixing a row is looking for, and the year being planned is the
-   one that is wanted. Like the finished fold, it is a view preference: it
-   resets on a reload. */
-let setupFrom = null;
-// The earliest year shown. This year, unless nothing is on from this year on,
-// in which case the latest year there is — so the list is never empty while
-// tournaments exist.
-function setupFromYear(){
-  if(setupFrom !== null) return setupFrom;
-  const now = Number(todayIso().slice(0,4));
-  const years = allMatches().map(m => Number(m.start.slice(0,4)));
-  if(!years.length || years.some(y => y >= now)) return now;
-  return Math.max(...years);
+/* Setup shows one season at a time, a tab per year, in the order the years
+   run, with All years at the end for a look across the lot. A family a few
+   seasons in has more history than anyone fixing a row is looking for, and the
+   year being planned is the one that is wanted, so that is where it opens.
+   Like the finished fold, which tab is on is a view preference: it resets on a
+   reload. */
+let setupYear = null;          // null: the default below; 'all'; or 'YYYY'
+// The tab that opens: this year if it has anything, else the next year that
+// does, else the latest — so the list is never empty while tournaments exist.
+function setupYearShown(){
+  const years = [...new Set(allMatches().map(m => m.start.slice(0,4)))].sort();
+  if(setupYear === 'all' || years.includes(setupYear)) return setupYear;
+  const now = todayIso().slice(0,4);
+  return years.find(y => y >= now) || years[years.length - 1] || now;
 }
-// Keeps a season before this one in view once it has been added to. Pinned
-// rather than left to the fallback above, which would fold it away again as
-// soon as anything this year went on.
+// A tournament added or imported into another season switches to that
+// season's tab, or it would seem to vanish the moment it went on.
 function openSetupTo(y){
-  if(y < Number(todayIso().slice(0,4)) && (setupFrom === null || y < setupFrom)) setupFrom = y;
+  if(setupYearShown() !== 'all') setupYear = String(y);
 }
 function renderSetupList(){
-  const all = allMatches(), from = setupFromYear();
-  const yr = m => Number(m.start.slice(0,4));
-  const shown = all.filter(m => yr(m) >= from);
-  const earlier = all.filter(m => yr(m) < from);
+  const all = allMatches(), on = setupYearShown();
+  const years = [...new Set(all.map(m => m.start.slice(0,4)))].sort();
   const box = document.getElementById('setupyears');
-  let html = '';
-  if(earlier.length){
-    const prev = Math.max(...earlier.map(yr));
-    const n = earlier.filter(m => yr(m) === prev).length;
-    html += `<button class="pastfold" id="setupmore" data-year="${prev}">` +
-      `\u25b8 Load ${prev} \u00b7 ${n} tournament${n === 1 ? '' : 's'}</button>`;
-  }
-  const now = Number(todayIso().slice(0,4));
-  if(setupFrom !== null && setupFrom < now && all.some(m => yr(m) >= now))
-    html += `<button class="pastfold on" id="setupless">\u25be Hide years before ${now}</button>`;
-  box.innerHTML = html;
-  const more = document.getElementById('setupmore');
-  if(more) more.addEventListener('click', ()=>{ setupFrom = Number(more.dataset.year); render(); });
-  const less = document.getElementById('setupless');
-  if(less) less.addEventListener('click', ()=>{ setupFrom = null; render(); });
+  // One season has nothing to choose between, so no tabs at all.
+  box.hidden = years.length < 2;
+  box.innerHTML = years.length < 2 ? '' : years.concat('all').map(y => {
+    const n = y === 'all' ? all.length : all.filter(m => m.start.slice(0,4) === y).length;
+    return `<button class="whotab yr${on === y ? ' on' : ''}" data-syear="${y}"` +
+      ` aria-pressed="${on === y}">${y === 'all' ? 'All years' : y}` +
+      `<span class="ct">${n}</span></button>`;
+  }).join('');
+  box.querySelectorAll('button[data-syear]').forEach(el =>
+    el.addEventListener('click', ()=>{ setupYear = el.dataset.syear; render(); }));
+  const shown = on === 'all' ? all : all.filter(m => m.start.slice(0,4) === on);
   renderTournList(document.getElementById('setuplist'), shown, {setup:true, who:null});
 }
 
