@@ -195,8 +195,13 @@ tests/                          jsdom harness + api tests — dev only, never de
 - **What is finished folds away** under a line saying how many. It is the larger
   half of a season by the end of a year, and the half nobody is looking for.
   Underneath it runs newest first, the last result on top. Press it to read the results underneath; it stays as you leave it while the
-  page is open. Setup runs the other way about, oldest first and folding
-  nothing: it is a list read to find a row and fix it.
+  page is open. Setup runs the other way about, oldest first: it is a list
+  read to find a row and fix it.
+- **Setup loads earlier seasons year by year.** It opens on this year and
+  everything after; a *Load 2025 · N tournaments* line above the list brings the
+  previous season back, then the one before that, one press at a time. *Hide
+  years before …* folds them away again, and a reload starts over from this
+  year. A tournament added or imported into a hidden season opens the list to it.
 - **Who's going** — a chip per child on each row, saying who is playing it.
   Being on a tournament is the whole of the statement: there is no entry to
   confirm on top of it, because the entry is submitted at the organiser's end
@@ -516,7 +521,9 @@ of its own, and nothing on it is ever read-only.
 **Import from STA** pulls the whole tournament list in one call and keeps what
 the ticked children can enter. Eligibility is judged per tournament against the
 year it runs in, so a child ageing out between seasons is handled correctly.
-**Upcoming only** is on by default. Re-importing never duplicates: tournaments
+A **Season** picker says what to bring in: *Upcoming* (the default), *All
+years*, or one year at a time back to 2024 — as far as STA's list reaches, its
+history starting with its new site. Re-importing never duplicates: tournaments
 are matched by their STA id, and the note tells you how many were added, already
 there, or already finished.
 

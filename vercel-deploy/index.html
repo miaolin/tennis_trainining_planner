@@ -737,6 +737,8 @@ button.okdot.yes:hover::after{content:'\2713';color:var(--ink)}
 .pastfold:hover{color:var(--court-line)}
 .pastfold.on{color:var(--court-line)}
 .pastwrap[hidden]{display:none}
+#setupyears .pastfold:last-child{margin-bottom:6px}
+.impseason{display:inline-flex;align-items:center;gap:8px;color:var(--mute);font-size:13px}
 .whotab .whodot{width:8px;height:8px;border-radius:50%;background:var(--c);display:block;opacity:.55}
 .whotab.on .whodot{opacity:1}
 .whotab .ct{
@@ -1367,7 +1369,7 @@ button.okdot.yes:hover::after{content:'\2713';color:var(--ink)}
     <h2>Import from STA</h2>
     <div class="agerow" id="agerow"></div>
     <div class="linkrow" style="margin-top:12px">
-      <label class="chk"><input type="checkbox" id="imp-upcoming" checked> Upcoming only</label>
+      <label class="impseason">Season <select id="imp-season" aria-label="Which season to import"></select></label>
       <button id="imp-run">Import from STA</button>
     </div>
     <p class="hint" id="impnote">Pulls the whole STA tournament list and keeps what the ticked children can enter.</p>
@@ -1414,6 +1416,7 @@ button.okdot.yes:hover::after{content:'\2713';color:var(--ink)}
     <p class="hint" id="feednote"></p>
   </div>
 
+  <div id="setupyears"></div>
   <div id="setuplist"></div>
 
 </section>
@@ -3808,6 +3811,7 @@ async function loadFeed(){
    in the pasted URL. Venue is not published anywhere in their API, so that
    field stays manual.
    ------------------------------------------------------------------------ */
+const STA_FIRST_YEAR = 2024;
 const STA_API = 'https://api.singtennis.org.sg/web-api/Tournament/GetTournamentList';
 // Resolving one slug beats searching the list: the list omits tournaments that
 // are published but not yet open for entry — the Red/Orange/Green competitions
@@ -4259,12 +4263,16 @@ async function importFromSta(){
     impNote('Could not reach the STA API (' + e.message + '). Nothing imported.', 'bad');
     return false;
   }
-  const upcomingOnly = document.getElementById('imp-upcoming').checked;
+  // Upcoming, every year STA has, or one season — a past one brought back
+  // year by year, for a child whose record started before this planner did.
+  const season = document.getElementById('imp-season').value || 'upcoming';
+  const upcomingOnly = season === 'upcoming';
   const today = todayIso();
   const have = new Set(allMatches().map(m=>m.id));
   const deleted = new Set(state.deletedSta || []);
 
   let matched = 0, added = 0, skippedOld = 0, dupes = 0, skippedDel = 0;
+  const oneYear = /^\d{4}$/.test(season) ? season : null;
   rows.forEach(t=>{
     if(!t || !dmyToIso(t.startDate)) return;
     const m = staToMatch(t);
@@ -4275,6 +4283,7 @@ async function importFromSta(){
       ? kids.some(p => kidFitsMatch(p, m, year))
       : DEFAULT_AGES.includes(ageBucket(t));
     if(!wanted) return;
+    if(oneYear && m.start.slice(0,4) !== oneYear) return;
     matched++;
     if(upcomingOnly && m.end < today){ skippedOld++; return; }
     if(have.has(m.id)){ dupes++; return; }
@@ -4288,12 +4297,16 @@ async function importFromSta(){
   if(dupes) bits.push(`${dupes} already there`);
   if(skippedOld) bits.push(`${skippedOld} already finished`);
   if(skippedDel) bits.push(`${skippedDel} you deleted, skipped`);
+  const inYear = oneYear ? ` in ${oneYear}` : '';
   impNote(matched
-    ? `${bits.join(', ')}. Matched ${matched} of ${rows.length} STA tournaments for ` +
+    ? `${bits.join(', ')}. Matched ${matched} of ${rows.length} STA tournaments${inYear} for ` +
       (kids.length ? kids.map(p=>p.name).join(' and ') : 'every junior age group') + '.'
-    : `None of the ${rows.length} STA tournaments matched ` +
+    : `None of the ${rows.length} STA tournaments${inYear} matched ` +
       (kids.length ? kids.map(p=>p.name).join(' and ') : 'the junior age groups') + '.',
     added ? 'good' : 'bad');
+  // What was just brought back is what you came to look at: a past season
+  // imported opens the Setup list far enough back to show it.
+  if(oneYear && added) openSetupTo(Number(oneYear));
   render(); save();
   return added > 0;
 }
@@ -5355,6 +5368,9 @@ function addTournament(){
     entryDeadline: /^\d{4}-\d{2}-\d{2}$/.test(g('t-deadline')) ? g('t-deadline') : null,
     url: safeUrl(g('t-url')), provisional:false
   });
+  // One added to a season the list has folded away is opened to, or it would
+  // seem to vanish the moment it went on.
+  openSetupTo(Number(start.slice(0,4)));
   // Every child ticked says the same thing as saying nothing, so nothing is
   // stored: a list that merely repeats the age rule would go stale the moment a
   // birth year is corrected.
@@ -5691,8 +5707,53 @@ function renderSetup(){
   renderForRow();
   renderTagList();
 
-  renderTournList(document.getElementById('setuplist'), allMatches(),
-                  {setup:true, who:null});
+  renderSetupList();
+}
+
+/* Setup lists this year onwards, and earlier seasons come back one year at a
+   time from the line above them. A family a few seasons in has more history
+   than anyone fixing a row is looking for, and the year being planned is the
+   one that is wanted. Like the finished fold, it is a view preference: it
+   resets on a reload. */
+let setupFrom = null;
+// The earliest year shown. This year, unless nothing is on from this year on,
+// in which case the latest year there is — so the list is never empty while
+// tournaments exist.
+function setupFromYear(){
+  if(setupFrom !== null) return setupFrom;
+  const now = Number(todayIso().slice(0,4));
+  const years = allMatches().map(m => Number(m.start.slice(0,4)));
+  if(!years.length || years.some(y => y >= now)) return now;
+  return Math.max(...years);
+}
+// Keeps a season before this one in view once it has been added to. Pinned
+// rather than left to the fallback above, which would fold it away again as
+// soon as anything this year went on.
+function openSetupTo(y){
+  if(y < Number(todayIso().slice(0,4)) && (setupFrom === null || y < setupFrom)) setupFrom = y;
+}
+function renderSetupList(){
+  const all = allMatches(), from = setupFromYear();
+  const yr = m => Number(m.start.slice(0,4));
+  const shown = all.filter(m => yr(m) >= from);
+  const earlier = all.filter(m => yr(m) < from);
+  const box = document.getElementById('setupyears');
+  let html = '';
+  if(earlier.length){
+    const prev = Math.max(...earlier.map(yr));
+    const n = earlier.filter(m => yr(m) === prev).length;
+    html += `<button class="pastfold" id="setupmore" data-year="${prev}">` +
+      `\u25b8 Load ${prev} \u00b7 ${n} tournament${n === 1 ? '' : 's'}</button>`;
+  }
+  const now = Number(todayIso().slice(0,4));
+  if(setupFrom !== null && setupFrom < now && all.some(m => yr(m) >= now))
+    html += `<button class="pastfold on" id="setupless">\u25be Hide years before ${now}</button>`;
+  box.innerHTML = html;
+  const more = document.getElementById('setupmore');
+  if(more) more.addEventListener('click', ()=>{ setupFrom = Number(more.dataset.year); render(); });
+  const less = document.getElementById('setupless');
+  if(less) less.addEventListener('click', ()=>{ setupFrom = null; render(); });
+  renderTournList(document.getElementById('setuplist'), shown, {setup:true, who:null});
 }
 
 /* One row per scheme, and a scheme belongs to a shape of draw rather than to a
@@ -7101,6 +7162,15 @@ document.addEventListener('click', closeForPanel);
 document.addEventListener('keydown', e=>{ if(e.key === 'Escape') closeForPanel(); });
 document.getElementById('t-lookup').addEventListener('click', lookupLink);
 document.getElementById('imp-run').addEventListener('click', importFromSta);
+/* Next year back to STA_FIRST_YEAR, which is as far as STA's list reaches —
+   its site started over in 2024, and older seasons are not in it. */
+(function fillSeasons(){
+  const sel = document.getElementById('imp-season');
+  const now = Number(todayIso().slice(0,4));
+  let html = '<option value="upcoming">Upcoming</option><option value="all">All years</option>';
+  for(let y = now + 1; y >= STA_FIRST_YEAR; y--) html += `<option value="${y}">${y}</option>`;
+  sel.innerHTML = html;
+})();
 
 document.getElementById('btn-results').addEventListener('click', exportResults);
 document.getElementById('btn-export').addEventListener('click', exportBackup);
